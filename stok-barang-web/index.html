@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stok Barang — Aplikasi Inventaris Web</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="assets/logo.png" alt="Logo Stok Barang" class="brand-logo" />
+          <div>
+            <h1 class="brand-title">Stok Barang</h1>
+            <p class="brand-subtitle">Manajemen Inventaris Web (JavaScript &amp; LocalStorage)</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btnExportCsv" class="btn btn-secondary" type="button" title="Unduh data stok sebagai file CSV (Excel)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Ekspor CSV</span>
+          </button>
+          <button id="btnAddProduct" class="btn btn-primary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Tambah Barang</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs" aria-label="Navigasi utama">
+        <div class="nav-tabs-inner">
+          <button class="tab-btn active" data-tab="inventory" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            <span>Daftar Stok</span>
+            <span id="navLowStockBadge" class="badge badge-warning hidden">0</span>
+          </button>
+          <button class="tab-btn" data-tab="history" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Riwayat Keluar-Masuk</span>
+            <span id="navLogCountBadge" class="badge badge-neutral">0</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: INVENTORY -->
+      <section id="tab-inventory" class="tab-panel active">
+        <!-- Summary Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon stat-icon-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Jenis Barang</span>
+              <strong id="statTotalProducts" class="stat-value">0</strong>
+              <span id="statTotalUnits" class="stat-sub">0 total unit</span>
+            </div>
+          </div>
+
+          <button id="cardLowStockToggle" class="stat-card stat-card-interactive" type="button">
+            <div id="statLowIcon" class="stat-icon stat-icon-warning">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-label-row">
+                <span class="stat-label">Stok Menipis</span>
+                <span id="lowStockActivePill" class="pill-active hidden">Filter Aktif</span>
+              </div>
+              <strong id="statLowStock" class="stat-value">0</strong>
+              <span id="statOutOfStock" class="stat-sub">Klik untuk filter</span>
+            </div>
+          </button>
+
+          <div class="stat-card">
+            <div class="stat-icon stat-icon-success">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Estimasi Nilai Stok</span>
+              <strong id="statTotalValue" class="stat-value stat-value-money">Rp 0</strong>
+              <span class="stat-sub">Total stok &times; harga</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toolbar: Search, Sort, View Toggle -->
+        <div class="toolbar-card">
+          <div class="toolbar-top">
+            <div class="search-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input
+                id="searchInput"
+                type="text"
+                placeholder="Cari nama barang, SKU, kategori, atau catatan..."
+                autocomplete="off"
+              />
+              <button id="btnClearSearch" class="icon-clear hidden" type="button" aria-label="Hapus pencarian">&times;</button>
+            </div>
+
+            <div class="toolbar-controls">
+              <select id="sortSelect" class="select-input" aria-label="Urutkan barang">
+                <option value="priority">Urutkan: Prioritas Menipis</option>
+                <option value="updated">Urutkan: Terbaru Diubah</option>
+                <option value="name_asc">Urutkan: Nama (A - Z)</option>
+                <option value="qty_asc">Urutkan: Stok Terendah</option>
+                <option value="qty_desc">Urutkan: Stok Tertinggi</option>
+              </select>
+
+              <button id="btnResetDemo" class="btn btn-ghost" type="button" title="Muat ulang 4 data contoh bawaan">
+                Reset Contoh
+              </button>
+            </div>
+          </div>
+
+          <!-- Category Filter Chips -->
+          <div id="categoryFilterBar" class="chip-bar" role="group" aria-label="Filter kategori"></div>
+        </div>
+
+        <!-- Product List Container -->
+        <div id="productGrid" class="product-grid"></div>
+
+        <!-- Empty State -->
+        <div id="inventoryEmpty" class="empty-state hidden">
+          <div class="empty-icon">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          <h3 id="emptyTitle">Daftar Stok Masih Kosong</h3>
+          <p id="emptyDesc">Klik tombol <strong>Tambah Barang</strong> untuk mulai mencatat stok inventaris Anda.</p>
+          <button id="btnResetFilters" class="btn btn-secondary hidden" type="button">Reset Filter</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: STOCK HISTORY -->
+      <section id="tab-history" class="tab-panel">
+        <div class="history-header">
+          <div id="logFilterBar" class="chip-bar">
+            <button class="chip active" data-log-type="ALL" type="button">Semua</button>
+            <button class="chip" data-log-type="IN" type="button">Masuk</button>
+            <button class="chip" data-log-type="OUT" type="button">Keluar</button>
+            <button class="chip" data-log-type="ADJUST" type="button">Penyesuaian</button>
+          </div>
+
+          <button id="btnClearLogs" class="btn btn-danger-soft" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            <span>Hapus Riwayat</span>
+          </button>
+        </div>
+
+        <div id="logList" class="log-list"></div>
+
+        <div id="historyEmpty" class="empty-state hidden">
+          <div class="empty-icon">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3>Belum Ada Riwayat Stok</h3>
+          <p>Setiap penambahan, pengurangan, atau penyesuaian stok barang akan tercatat otomatis di sini.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD / EDIT PRODUCT -->
+  <div id="productModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="productModalTitle">Tambah Barang Baru</h2>
+        <button class="modal-close" data-close-modal="productModal" type="button" aria-label="Tutup">&times;</button>
+      </div>
+
+      <form id="productForm" class="modal-body" novalidate>
+        <input type="hidden" id="fieldProductId" />
+
+        <div id="productFormError" class="alert-error hidden"></div>
+
+        <div class="form-group">
+          <label for="fieldName">Nama Barang <span class="req">*</span></label>
+          <input id="fieldName" type="text" placeholder="Contoh: Beras Premium 5kg" required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fieldSku">Kode / SKU (Opsional)</label>
+            <input id="fieldSku" type="text" placeholder="Contoh: BRS-001" />
+          </div>
+          <div class="form-group">
+            <label for="fieldCategory">Kategori</label>
+            <input id="fieldCategory" type="text" list="categoryDatalist" placeholder="Pilih atau ketik kategori..." />
+            <datalist id="categoryDatalist"></datalist>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fieldQuantity">Jumlah Stok</label>
+            <input id="fieldQuantity" type="number" min="0" step="1" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="fieldMinStock">Batas Minimum Stok</label>
+            <input id="fieldMinStock" type="number" min="0" step="1" value="5" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fieldUnit">Satuan</label>
+            <input id="fieldUnit" type="text" list="unitDatalist" value="pcs" placeholder="pcs, box, kg..." />
+            <datalist id="unitDatalist">
+              <option value="pcs"></option>
+              <option value="box"></option>
+              <option value="pack"></option>
+              <option value="kg"></option>
+              <option value="liter"></option>
+              <option value="unit"></option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label for="fieldPrice">Harga Satuan (Rp)</label>
+            <input id="fieldPrice" type="number" min="0" step="100" value="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fieldNotes">Catatan (Opsional)</label>
+          <textarea id="fieldNotes" rows="3" placeholder="Lokasi rak, supplier, atau keterangan lainnya..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="productModal" type="button">Batal</button>
+          <button id="btnSaveProduct" class="btn btn-primary" type="submit">Simpan Barang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: QUICK STOCK IN / OUT -->
+  <div id="stockModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stockModalTitle">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="stockModalTitle">Catat Perubahan Stok</h2>
+          <p id="stockModalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button class="modal-close" data-close-modal="stockModal" type="button" aria-label="Tutup">&times;</button>
+      </div>
+
+      <form id="stockForm" class="modal-body" novalidate>
+        <input type="hidden" id="stockProductId" />
+
+        <div class="mode-switch">
+          <button id="btnModeIn" class="mode-btn active-in" type="button">
+            &darr; Barang Masuk
+          </button>
+          <button id="btnModeOut" class="mode-btn" type="button">
+            &uarr; Barang Keluar
+          </button>
+        </div>
+
+        <div id="stockFormError" class="alert-error hidden"></div>
+
+        <div class="form-group">
+          <label for="stockAmount">Jumlah <span id="stockUnitLabel">(pcs)</span></label>
+          <input id="stockAmount" type="number" min="1" step="1" value="1" />
+          <div class="preset-row">
+            <button class="preset-btn" data-preset="1" type="button">+1</button>
+            <button class="preset-btn" data-preset="5" type="button">+5</button>
+            <button class="preset-btn" data-preset="10" type="button">+10</button>
+            <button class="preset-btn" data-preset="25" type="button">+25</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="stockNote">Keterangan (Opsional)</label>
+          <input id="stockNote" type="text" placeholder="Contoh: Restok dari supplier" />
+        </div>
+
+        <div class="preview-box">
+          <span>Stok Setelah Disimpan</span>
+          <strong id="stockPreviewText">0 &rarr; 0 pcs</strong>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="stockModal" type="button">Batal</button>
+          <button id="btnConfirmStock" class="btn btn-success" type="submit">Tambah Stok</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM DIALOG -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-dialog modal-dialog-xs">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Konfirmasi</h2>
+        <button class="modal-close" data-close-modal="confirmModal" type="button" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-message"></p>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="confirmModal" type="button">Batal</button>
+          <button id="btnConfirmAction" class="btn btn-danger" type="button">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
